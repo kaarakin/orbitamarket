@@ -1,8 +1,9 @@
-package paymentsService.domain.entity.account;
+package paymentsService.kafka.inbox;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
@@ -15,7 +16,7 @@ import lombok.Setter;
 import lombok.ToString;
 
 @Entity
-@Table(name = "payment_inbox")
+@Table(name = "payment_inbox_events")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -35,10 +36,10 @@ public class PaymentInbox {
   @Column(name = "user_id", nullable = false)
   private String userId;
 
-  @Column(precision = 19, scale = 2, nullable = false)
+  @Column(name = "amount", precision = 19, scale = 2, nullable = false)
   private BigDecimal amount;
 
-  @Column(nullable = false)
+  @Column(name = "status", nullable = false)
   private String status = "PENDING";
 
   @Column(name = "failure_reason")
@@ -51,6 +52,7 @@ public class PaymentInbox {
   private Instant processedAt;
 
   @Version
+  @Column(name = "version")
   private Long version = 0L;
 
   public PaymentInbox(String eventId, String orderId, String userId, BigDecimal amount) {
@@ -59,5 +61,12 @@ public class PaymentInbox {
     this.userId = userId;
     this.amount = amount;
     this.status = "PENDING";
+  }
+
+  @PrePersist
+  protected void onCreate() {
+    if (processedAt == null) {
+      processedAt = Instant.now();
+    }
   }
 }
