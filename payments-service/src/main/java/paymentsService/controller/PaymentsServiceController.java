@@ -1,9 +1,14 @@
 package paymentsService.controller;
 
-import java.math.BigDecimal;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,7 +20,7 @@ import paymentsService.domain.entity.account.Account;
 import paymentsService.domain.request.TopUpRequest;
 import paymentsService.domain.response.AccountResponse;
 import paymentsService.domain.response.BalanceResponse;
-import paymentsService.exceptions.account.InvalidAmountException;
+import paymentsService.domain.response.ErrorResponse;
 import paymentsService.exceptions.account.MissingUserIdException;
 import paymentsService.service.AccountService;
 
@@ -28,15 +33,38 @@ public class PaymentsServiceController {
   private final AccountService accountService;
 
   @PostMapping("/accounts")
+  @Operation(summary = "Создание счета для пользователя")
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "201", description = "Счет успешно создан",
+          content = @Content(schema = @Schema(implementation = AccountResponse.class))),
+      @ApiResponse(responseCode = "400", description = "Нет id пользователя",
+          content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+      @ApiResponse(responseCode = "409", description = "Счет уже существует",
+          content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+      @ApiResponse(responseCode = "500", description = "Внутренняя ошибка сервера",
+          content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
   public ResponseEntity<AccountResponse> createAccount(@RequestHeader("X-User-Id") String userId) {
     if (userId.isBlank()) {
       throw new MissingUserIdException("X-User-Id нет в заголовке");
     }
     Account account = accountService.createAccount(userId);
-    return ResponseEntity.ok(new AccountResponse(account.getUserId(), account.getBalance()));
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(new AccountResponse(account.getUserId(), account.getBalance()));
   }
 
   @PostMapping("/accounts/top-up")
+  @Operation(summary = "Пополнение счета для пользователя")
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "200", description = "Счет успешно пополнен",
+          content = @Content(schema = @Schema(implementation = BalanceResponse.class))),
+      @ApiResponse(responseCode = "400", description = "Нет id пользователя, некорректная сумма",
+          content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+      @ApiResponse(responseCode = "404", description = "Счет не создан",
+          content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+      @ApiResponse(responseCode = "500", description = "Внутренняя ошибка сервера",
+          content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
   public ResponseEntity<BalanceResponse> topUp(
       @RequestHeader("X-User-Id") String userId,
       @RequestBody TopUpRequest request) {
@@ -44,19 +72,41 @@ public class PaymentsServiceController {
       throw new MissingUserIdException("X-User-Id нет в заголовке");
     }
     Account account = accountService.deposit(userId, request.value());
-    return ResponseEntity.ok(new BalanceResponse(account.getUserId(), account.getBalance()));
+    return ResponseEntity.ok(
+        new BalanceResponse(account.getUserId(), account.getBalance(), account.getCurrency()));
   }
 
   @GetMapping("/accounts/balance")
+  @Operation(summary = "Получить баланс пользователя")
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "200", description = "Баланс успешно загружен",
+          content = @Content(schema = @Schema(implementation = BalanceResponse.class))),
+      @ApiResponse(responseCode = "400", description = "Нет id пользователя",
+          content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+      @ApiResponse(responseCode = "404", description = "Счет не найден",
+          content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+      @ApiResponse(responseCode = "500", description = "Внутренняя ошибка сервера",
+          content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
   public ResponseEntity<BalanceResponse> getBalance(@RequestHeader("X-User-Id") String userId) {
     if (userId.isBlank()) {
       throw new MissingUserIdException("X-User-Id нет в заголовке");
     }
     Account account = accountService.getAccount(userId);
-    return ResponseEntity.ok(new BalanceResponse(account.getUserId(), account.getBalance()));
+    return ResponseEntity.ok(
+        new BalanceResponse(account.getUserId(), account.getBalance(), account.getCurrency()));
   }
 
   @GetMapping("/accounts/overview")
+  @Operation(summary = "Получить список пользователей и балансов")
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "200", description = "Список пользователей и балансов успешно загружен",
+          content = @Content(schema = @Schema(implementation = AccountResponse.class))),
+      @ApiResponse(responseCode = "400", description = "Нет id пользователя",
+          content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+      @ApiResponse(responseCode = "500", description = "Внутренняя ошибка сервера",
+          content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+  })
   public ResponseEntity<List<AccountResponse>> overview() {
     List<Account> accounts = accountService.getAllAccounts();
     List<AccountResponse> responses = accounts.stream()
