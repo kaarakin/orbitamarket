@@ -1,0 +1,14 @@
+@startuml C1_System_Context
+!include <C4/C4_Context>
+
+Person(operator, "Оператор ДЗЗ", "Покупает архивные снимки, заказывает будущую съёмку")
+Person(analyst, "Аналитик", "Оформляет подписку на мониторинг территории")
+Person(admin, "Администратор платформы", "Следит за балансами и статистикой продаж")
+
+System(orbitamarket, "OrbitaMarket", "Приём заказов на спутниковые продукты и биллинг в геокредитах")
+
+Rel(operator, orbitamarket, "Создаёт заказы, пополняет счёт", "HTTPS")
+Rel(analyst, orbitamarket, "Оформляет подписку, пополняет счёт", "HTTPS")
+Rel(admin, orbitamarket, "Смотрит статистику продаж", "HTTPS")
+
+@enduml

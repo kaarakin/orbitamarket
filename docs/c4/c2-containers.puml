@@ -1,0 +1,51 @@
+@startuml C2_Containers_OrbitaMarket
+!include <C4/C4_Container>
+
+LAYOUT_TOP_DOWN()
+
+' === УЧАСТНИКИ ===
+Person_Ext(operator, "Оператор ДЗЗ", "Создаёт заказы")
+Person_Ext(analyst, "Аналитик", "Работает с отчётами")
+Person_Ext(admin, "Администратор", "Управляет доступом")
+
+' === СИСТЕМА ===
+System_Boundary(orbita, "OrbitaMarket") {
+    
+    ' Входная точка
+    Container(gateway, "API Gateway", "Spring Cloud Gateway", "Принимает все запросы")
+    
+    ' Основные сервисы
+    Container(orders, "Orders Service", "Spring Boot", "Обрабатывает заказы")
+    Container(payments, "Payments Service", "Spring Boot", "Проводит платежи")
+    
+    ' Хранилища
+    ContainerDb(orderStorage, "Заказы", "PostgreSQL", "Данные заказов")
+    ContainerDb(paymentStorage, "Платежи", "PostgreSQL", "Данные счетов")
+    
+    ' Шина
+    Container(eventBus, "Событийная шина", "Apache Kafka", "Асинхронный обмен")
+}
+
+' === ПРЯМЫЕ СВЯЗИ С БД (минуя шлюз) ===
+Rel(analyst, orderStorage, "SELECT-запросы", "SQL")
+Rel(analyst, paymentStorage, "SELECT-запросы", "SQL")
+
+' === ОПЕРАТОР И АДМИН ЧЕРЕЗ ШЛЮЗ ===
+Rel(operator, gateway, "Заказы и оплата", "REST")
+Rel(admin, gateway, "Управление", "REST")
+
+' === ВНУТРЕННЯЯ МАРШРУТИЗАЦИЯ ===
+Rel(gateway, orders, "/orders", "HTTP")
+Rel(gateway, payments, "/payments", "HTTP")
+
+' === РАБОТА С БАЗАМИ ===
+Rel(orders, orderStorage, "CRUD", "JDBC")
+Rel(payments, paymentStorage, "CRUD", "JDBC")
+
+' === СОБЫТИЙНАЯ ЦЕПОЧКА ===
+orders -[#green]-> eventBus : "публикует запрос"
+eventBus -[#green]-> payments : "доставляет запрос"
+payments -[#red]-> eventBus : "публикует результат"
+eventBus -[#red]-> orders : "доставляет результат"
+
+@enduml
