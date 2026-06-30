@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import ordersService.domain.entity.order.Order;
 import ordersService.domain.entity.productType.ProductType;
 import ordersService.domain.request.OrderRequest;
 import ordersService.domain.response.ErrorResponse;
@@ -54,6 +53,7 @@ public class OrdersServiceController {
   public ResponseEntity<OrderResponse> createOrder(
       @RequestHeader("X-User-Id") String userId,
       @RequestBody OrderRequest request) {
+    log.info("Order Controller - вызов createOrder");
     if (userId == null || userId.isBlank()) {
       throw new MissingUserIdException("X-User-Id нет в заголовке");
     }
@@ -69,11 +69,11 @@ public class OrdersServiceController {
       throw new InvalidPayloadException("Некорректная составляющая payload");
     }
     try {
-      Order order = orderService.createOrder(userId, request.orderId(), request.productType(),
+      OrderResponse orderResponse = orderService.createOrder(userId, request.orderId(),
+          request.productType(),
           request.payload());
-      return ResponseEntity.status(HttpStatus.CREATED).body(OrderResponse.from(order));
+      return ResponseEntity.status(HttpStatus.CREATED).body(orderResponse);
     } catch (Exception e) {
-      log.error("Ошибка при создании заказа", e);
       throw new InternalErrorException("Ошибка при создании заказа");
     }
   }
@@ -89,6 +89,7 @@ public class OrdersServiceController {
           content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   })
   public ResponseEntity<OrderListResponse> getOrders(@RequestHeader("X-User-Id") String userId) {
+    log.info("Order Controller - вызов getOrders");
     if (userId == null || userId.isBlank()) {
       throw new MissingUserIdException("X-User-Id нет в заголовке");
     }
@@ -111,6 +112,8 @@ public class OrdersServiceController {
   public ResponseEntity<OrderResponse> getOrder(
       @RequestHeader("X-User-Id") String userId,
       @PathVariable String orderId) {
+    log.info("Order Controller - вызов getOrder для пользователя {} для заказа {}", userId,
+        orderId);
     if (userId == null || userId.isBlank()) {
       throw new MissingUserIdException("X-User-Id нет в заголовке");
     }

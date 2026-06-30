@@ -16,6 +16,9 @@ management:
     health:
       show-details: always
 
+validate:
+  min-deposit-amount: 0.0
+
 spring:
   datasource:
     url: jdbc:postgresql://${DB_HOST:payments-db}:5432/payments_db?sslmode=disable&connectTimeout=10&socketTimeout=30
@@ -37,3 +40,9 @@ spring:
       payment-requested: ${PAYMENT_REQUESTED_TOPIC:order.payment.requested}
       payment-completed: ${PAYMENT_COMPLETED_TOPIC:order.payment.completed}
       payment-failed: ${PAYMENT_FAILED_TOPIC:order.payment.failed}
+    outbox-delay-msec: 2000
+    max-retry-count: 10
+
+logging:
+  level:
+    org.apache.kafka: WARN

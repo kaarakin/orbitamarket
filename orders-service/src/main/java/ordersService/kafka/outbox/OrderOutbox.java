@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
@@ -44,18 +45,27 @@ public class OrderOutbox {
   @Column(nullable = false, columnDefinition = "jsonb")
   private String payload;
 
-  @Column(nullable = false)
-  private Boolean sent = false;
+  @Column(name = "status", nullable = false)
+  private String status = "PENDING";
+
+  @Column(name = "retry_count", nullable = false)
+  private int retryCount = 0;
 
   @Column(name = "created_at", updatable = false)
   private Instant createdAt;
+
+  @Column(name = "sent_at")
+  private Instant sentAt;
+
+  @Version
+  private Long version = 0L;
 
   public OrderOutbox(String eventId, String orderId, String eventType, String payload) {
     this.eventId = eventId;
     this.orderId = orderId;
     this.eventType = eventType;
     this.payload = payload;
-    this.sent = false;
+    this.status = "PENDING";
     this.createdAt = Instant.now();
   }
 }
