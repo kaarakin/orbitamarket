@@ -1,0 +1,49 @@
+@startuml
+skinparam backgroundColor #F2F2F2
+skinparam sequenceMessageAlign center
+skinparam BoxPadding 10
+
+box "orders-service" #EFEFEF
+    participant "Orders Service" as OS
+    participant "Orders Repository" as OR
+    participant "Outbox table" as OOT
+    participant "Outbox Service" as OOS
+    participant "Payment Result\nConsumer" as PRC
+    participant "OrdersInbox\ntable" as OIT
+end box
+
+participant "Kafka" as K1
+participant "Kafka" as K2
+
+box "payments-service" #EFEFEF
+    participant "Payment Request\nConsumer" as PRQC
+    participant "PaymentInbox\ntable" as PIT
+    participant "Payment Event\nPublisher" as PEP
+    participant "Payment Outbox Repo" as POR
+    participant "Payments Repository" as PR
+    participant "Outbox Service" as POS
+end box
+
+== Order created → payment requested ==
+
+OS <-> OR : read/write order
+OS -> OOT : Order Outbox
+OOT -> OOS : Order Outbox
+OOS -> K2 : Order Payment Requested
+K2 -> PRQC : Order Payment Requested
+PRQC -> PIT : store to PaymentInbox
+PRQC -> PEP : Payment Outbox
+
+== Payment processed → response published ==
+
+PEP -> POR : Order Payment Response
+POR <-> PR : read/write payment
+POR -> POS : Order Payment Response
+POS -> K1 : Order Payment Response\n(completed / failed)
+
+== Response consumed back in orders-service ==
+
+K1 -> PRC : Order Payment Response\n(completed / failed)
+PRC -> OIT : store to OrdersInbox
+PRC -> OS : notify order status
+@enduml
