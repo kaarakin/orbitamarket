@@ -22,6 +22,17 @@
 C4-диаграммы, SQL-аналитика и материалы по безопасности — в
 [`docs/`](./docs).
 
+### Диаграмма C1. System Context
+
+![Диаграмма C1. System Context](docs/c4/c1-context.png)
+
+### Диаграмма C2. Containers
+
+![Диаграмма C2. Containers](docs/c4/c2-containers.png)
+
+### Диаграмма потока оплаты
+
+![Диаграмма потока оплаты](docs/data-flow-diagram/data-flow-diagram.png)
 
 ## payments-service
 
